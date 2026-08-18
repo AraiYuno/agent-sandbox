@@ -40,21 +40,25 @@ import (
 //     the only spec field any controller reads (see PodCacheTransform) —
 //     and metadata.finalizers, which no controller reads on Pods.
 //
-// With scopeToTrackingLabel, the Pod and Service informers are additionally
-// restricted to objects carrying the sandbox tracking label; see the
-// --cache-label-selectors flag help for the trade-off.
+// With watchNamespace, all namespaced informer caches are restricted to one
+// namespace. With scopeToTrackingLabel, the Pod and Service informers are
+// additionally restricted to objects carrying the sandbox tracking label; see
+// the --cache-label-selectors flag help for the trade-off.
 //
 // A single *corev1.Pod key is reused for every ByObject access: ByObject is
 // keyed by pointer identity for lookups within this function, so writing the
 // scoped entry through a second &corev1.Pod{} literal would ADD a duplicate
 // Pod entry instead of replacing the unscoped one.
-func buildCacheOptions(scopeToTrackingLabel bool) (cache.Options, error) {
+func buildCacheOptions(scopeToTrackingLabel bool, watchNamespace string) (cache.Options, error) {
 	pod := &corev1.Pod{}
 	opts := cache.Options{
 		DefaultTransform: cache.TransformStripManagedFields(),
 		ByObject: map[client.Object]cache.ByObject{
 			pod: {Transform: controllers.PodCacheTransform},
 		},
+	}
+	if watchNamespace != "" {
+		opts.DefaultNamespaces = map[string]cache.Config{watchNamespace: {}}
 	}
 	if scopeToTrackingLabel {
 		trackedOnly, err := labels.NewRequirement(controllers.SandboxNameHashLabel, selection.Exists, nil)

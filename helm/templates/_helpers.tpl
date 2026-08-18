@@ -20,6 +20,13 @@ The controller Service name.
 {{- end }}
 
 {{/*
+The controller ServiceAccount name.
+*/}}
+{{- define "agent-sandbox.serviceAccountName" -}}
+{{- default "agent-sandbox-controller" .Values.serviceAccount.name }}
+{{- end }}
+
+{{/*
 Common labels.
 */}}
 {{- define "agent-sandbox.labels" -}}
@@ -44,6 +51,10 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 The controller image reference.
 */}}
 {{- define "agent-sandbox.image" -}}
+{{- if .Values.image.digest }}
+{{- printf "%s@%s" .Values.image.repository .Values.image.digest }}
+{{- else }}
 {{- $tag := required "image.tag is required" .Values.image.tag }}
 {{- printf "%s:%s" .Values.image.repository $tag }}
+{{- end }}
 {{- end }}
