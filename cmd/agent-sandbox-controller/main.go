@@ -63,6 +63,7 @@ func main() {
 	var enableLeaderElection bool
 	var leaderElectionNamespace string
 	var probeAddr string
+	var watchNamespace string
 	var extensions bool
 	var clusterDomain string
 	var enableTracing bool
@@ -114,6 +115,7 @@ func main() {
 		"Enable leader election for controller manager. "+
 			"Enabling this will ensure there is only one active controller manager.")
 	flag.StringVar(&leaderElectionNamespace, "leader-election-namespace", "", "The namespace in which the leader election resource will be created.")
+	flag.StringVar(&watchNamespace, "watch-namespace", "", "Restrict namespaced informer caches to one namespace.")
 	flag.BoolVar(&extensions, "extensions", false, "Enable extensions controllers.")
 	flag.BoolVar(&enableTracing, "enable-tracing", false, "Enable OpenTelemetry tracing via OTLP.")
 	flag.BoolVar(&enablePprof, "enable-pprof", false,
@@ -437,12 +439,15 @@ func main() {
 	mgrOpts := buildManagerOptions(scheme, metricsOpts, probeAddr, enableLeaderElection, leaderElectionNamespace)
 	// managedFields stripping, the Pod spec diet, and (optionally) the
 	// tracking-label scoping; see buildCacheOptions for the rationale.
-	cacheOpts, err := buildCacheOptions(cacheLabelSelectors)
+	cacheOpts, err := buildCacheOptions(cacheLabelSelectors, watchNamespace)
 	if err != nil {
 		setupLog.Error(err, "unable to build cache options")
 		os.Exit(1)
 	}
 	mgrOpts.Cache = cacheOpts
+	if watchNamespace != "" {
+		setupLog.Info("namespaced informer caches restricted (--watch-namespace)", "namespace", watchNamespace)
+	}
 	if cacheLabelSelectors {
 		setupLog.Info("informer caches for Pods and Services scoped to the sandbox tracking label (--cache-label-selectors)",
 			"label", controllers.SandboxNameHashLabel)

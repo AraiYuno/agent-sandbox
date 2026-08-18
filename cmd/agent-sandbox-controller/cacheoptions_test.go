@@ -77,7 +77,7 @@ func entriesByType(t *testing.T, opts cache.Options) (pod, svc *cache.ByObject) 
 }
 
 func TestBuildCacheOptionsUnscoped(t *testing.T) {
-	opts, err := buildCacheOptions(false)
+	opts, err := buildCacheOptions(false, "")
 	if err != nil {
 		t.Fatalf("buildCacheOptions(false): %v", err)
 	}
@@ -98,7 +98,7 @@ func TestBuildCacheOptionsUnscoped(t *testing.T) {
 }
 
 func TestBuildCacheOptionsScopedToTrackingLabel(t *testing.T) {
-	opts, err := buildCacheOptions(true)
+	opts, err := buildCacheOptions(true, "")
 	if err != nil {
 		t.Fatalf("buildCacheOptions(true): %v", err)
 	}
@@ -122,5 +122,15 @@ func TestBuildCacheOptionsScopedToTrackingLabel(t *testing.T) {
 		if got := entry.Label.String(); got != want {
 			t.Errorf("%s cache selector = %q, want %q", name, got, want)
 		}
+	}
+}
+
+func TestBuildCacheOptionsScopedToNamespace(t *testing.T) {
+	opts, err := buildCacheOptions(false, "workloads")
+	if err != nil {
+		t.Fatalf("buildCacheOptions(false, workloads): %v", err)
+	}
+	if _, ok := opts.DefaultNamespaces["workloads"]; !ok {
+		t.Fatalf("DefaultNamespaces does not contain workloads: %v", opts.DefaultNamespaces)
 	}
 }

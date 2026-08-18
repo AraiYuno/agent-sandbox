@@ -8,6 +8,9 @@
 {{- if hasKey .Values.controller "leaderElectionNamespace" }}
 - --leader-election-namespace={{ .Values.controller.leaderElectionNamespace }}
 {{- end }}
+{{- if .Values.controller.watchNamespace }}
+- --watch-namespace={{ .Values.controller.watchNamespace }}
+{{- end }}
 {{- if hasKey .Values.controller "extensions" }}
 - --extensions={{ .Values.controller.extensions }}
 {{- end }}
@@ -58,6 +61,9 @@
 {{- end }}
 {{- if .Values.webhookServiceName }}
 - --webhook-service-name={{ .Values.webhookServiceName }}
+{{- end }}
+{{- if .Values.webhookCertDir }}
+- --webhook-cert-dir={{ .Values.webhookCertDir }}
 {{- end }}
 {{- if (include "agent-sandbox.namespace" .) }}
 - --webhook-namespace={{ include "agent-sandbox.namespace" . }}

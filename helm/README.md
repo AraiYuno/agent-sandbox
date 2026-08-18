@@ -36,6 +36,25 @@ helm install agent-sandbox ./helm/ \
   --set namespace.name=my-namespace
 ```
 
+### Install with externally managed identity and RBAC
+
+Platforms that manage namespaces, ServiceAccounts, and RBAC outside Helm can disable those resources while retaining the controller Deployment and Services. The external RBAC must grant the permissions defined by the chart's `ClusterRole` and namespaced certificate `Role`.
+
+```bash
+helm install agent-sandbox ./helm/ \
+  --namespace my-namespace \
+  --set namespace.create=false \
+  --set namespace.name=my-namespace \
+  --set serviceAccount.create=false \
+  --set serviceAccount.name=my-controller \
+  --set rbac.create=false \
+  --set image.repository=<repository> \
+  --set image.digest=sha256:<digest> \
+  --set controller.watchNamespace=my-workloads
+```
+
+`image.digest` takes precedence over `image.tag`. `controller.watchNamespace` restricts namespaced informer caches to one workload namespace. It does not change the namespace where the controller, webhook Service, leader-election Lease, or certificate Secret run.
+
 ## Upgrading
 
 ```bash
@@ -77,15 +96,20 @@ The following table lists the configurable parameters and their defaults.
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `image.tag` | Controller image tag — **required** | `""` |
+| `image.tag` | Controller image tag, required unless `image.digest` is set | `""` |
+| `image.digest` | Controller image digest, which takes precedence over `image.tag` | `""` |
 | `image.repository` | Controller image repository | `registry.k8s.io/agent-sandbox/agent-sandbox-controller` |
 | `image.pullPolicy` | Image pull policy | `IfNotPresent` |
 | `imagePullSecrets` | List of image pull secrets (e.g. `[{name: my-secret}]`) to add to the Deployment | `[]` |
 | `replicaCount` | Number of controller replicas | `1` |
 | `namespace.create` | Create the namespace as part of the release | `true` |
 | `namespace.name` | Namespace to deploy into | `agent-sandbox-system` |
+| `serviceAccount.create` | Create the controller ServiceAccount | `true` |
+| `serviceAccount.name` | Controller ServiceAccount name | `agent-sandbox-controller` |
+| `rbac.create` | Create the controller Roles, ClusterRoles, and bindings | `true` |
 | `controller.leaderElect` | Enable leader election | `true` |
 | `controller.leaderElectionNamespace` | Namespace for the leader election resource (auto-detected if empty) | `""` |
+| `controller.watchNamespace` | Restrict namespaced informer caches to one workload namespace | `""` |
 | `controller.clusterDomain` | Kubernetes cluster domain for service FQDN generation | `"cluster.local"` |
 | `controller.kubeApiQps` | Client-side QPS limit for the Kubernetes API client (`-1` = unlimited) | `-1.0` |
 | `controller.kubeApiBurst` | Burst limit for the Kubernetes API client | `10` |
@@ -113,6 +137,7 @@ The following table lists the configurable parameters and their defaults.
 | `podAnnotations` | Annotations added to the controller pod template (e.g. service-mesh sidecar toggles, Prometheus scrape autodiscovery) | `{}` |
 | `podLabels` | Extra labels added to the controller pod template alongside the chart's selector labels (selector labels take precedence on conflict) | `{}` |
 | `webhookServiceName` | Name of the conversion webhook Service | `agent-sandbox-webhook-service` |
+| `webhookCertDir` | Writable directory for generated or externally provisioned webhook certificates | `/tmp/k8s-webhook-server/serving-certs` |
 | `service.name` | Name of the controller Service that exposes the metrics endpoint | `agent-sandbox-controller` |
 | `metrics.serviceMonitor.enabled` | Create a Prometheus Operator `ServiceMonitor` for the controller metrics endpoint (requires the prometheus-operator CRDs) | `false` |
 | `metrics.serviceMonitor.additionalLabels` | Extra labels on the `ServiceMonitor` (often required to match the Prometheus `serviceMonitorSelector`, e.g. `release: kube-prometheus-stack`) | `{}` |

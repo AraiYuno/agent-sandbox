@@ -20,7 +20,7 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
     spec:
-      serviceAccountName: agent-sandbox-controller
+      serviceAccountName: {{ include "agent-sandbox.serviceAccountName" . }}
       {{- with .Values.podSecurityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}
@@ -70,6 +70,10 @@ spec:
         - name: config-volume
           mountPath: /etc/sandbox-config
           readOnly: true
+        {{- with .Values.webhookCertDir }}
+        - name: webhook-certs
+          mountPath: {{ . }}
+        {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
@@ -87,4 +91,7 @@ spec:
         configMap:
           name: agent-sandbox-config
           optional: true
-
+      {{- if .Values.webhookCertDir }}
+      - name: webhook-certs
+        emptyDir: {}
+      {{- end }}

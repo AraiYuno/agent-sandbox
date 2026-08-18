@@ -6,6 +6,7 @@ namespace:
 image:
   repository: registry.k8s.io/agent-sandbox/agent-sandbox-controller
   tag: ""  # required, eg. v0.3.10
+  digest: ""  # optional, eg. sha256:abc123, takes precedence over tag
   pullPolicy: IfNotPresent
 
 # imagePullSecrets adds image pull secrets to the controller PodSpec (spec.template.spec.imagePullSecrets).
@@ -14,6 +15,13 @@ image:
 #   - name: my-registry-creds
 imagePullSecrets: []
 replicaCount: 1
+
+serviceAccount:
+  create: true
+  name: agent-sandbox-controller
+
+rbac:
+  create: true
 
 # podAnnotations are added to the controller pod template.
 # Useful for service-mesh sidecar injection toggles, Prometheus scrape
@@ -35,6 +43,7 @@ controller:
   ##### Unset flags are omitted
   # clusterDomain: "cluster.local"
   leaderElect: true
+  # watchNamespace: ""
   # leaderElectionNamespace: ""
   extensions: false
   # enableTracing: false
@@ -92,6 +101,9 @@ containerSecurityContext: null
 
 # Name of the webhook service.
 webhookServiceName: agent-sandbox-webhook-service
+
+# Writable directory for generated or externally provisioned webhook certificates.
+webhookCertDir: /tmp/k8s-webhook-server/serving-certs
 
 service:
   # name sets the name of the controller Service that exposes the metrics endpoint.
